@@ -18,7 +18,7 @@ import json
 import os
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 import pandas as pd
 import yfinance as yf
@@ -27,6 +27,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from strategy import DEFAULTS, run, stats  # noqa: E402
 
 TICKER = "^DJI"
+# The day the timer key stops working. Set this by hand when you make a new key.
+KEY_EXPIRES = "2027-03-10"
 HERE = os.path.dirname(os.path.abspath(__file__))
 DOCS = os.path.join(HERE, "docs")
 START_EQUITY = DEFAULTS["equity"]
@@ -215,6 +217,9 @@ font:600 11.5px/1.5 ui-monospace,monospace;letter-spacing:.05em;color:#ffd08a;
 border:1px solid rgba(255,190,80,.42);background:rgba(255,190,80,.1);
 box-shadow:0 0 24px -10px #ffbe50;animation:pulse 2.4s infinite}
 .stale[hidden]{display:none}
+.warn{color:#ffbe50}
+.dot2{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;
+background:currentColor;box-shadow:0 0 10px currentColor;vertical-align:1px}
 .filters{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
 .filters button{font:600 10px/1 ui-monospace,monospace;letter-spacing:.14em;color:#7c92ab;
 background:rgba(120,160,200,.06);border:1px solid rgba(120,160,200,.18);
@@ -291,6 +296,19 @@ JS = """
       rows[k].style.display=show?'':'none';
     }
   });}
+})();
+(function(){
+  var el=document.getElementById('tmr'), ag=document.getElementById('tmrage');
+  if(!el) return;
+  var ts=parseInt(el.dataset.ts,10); if(!ts) return;
+  function f(){
+    var m=Math.max(0,Math.floor((Date.now()/1000-ts)/60));
+    if(ag) ag.textContent=(m<1?'just now':m+'m ago');
+    var s=m<8?['LIVE','up']:(m<20?['SLOW','warn']:['STOPPED','dn']);
+    el.className='v '+s[1];
+    el.innerHTML='<i class="dot2"></i>'+s[0];
+  }
+  f(); setInterval(f,15000);
 })();
 """
 
@@ -404,6 +422,26 @@ def build_page(state: dict) -> str:
             if state["live_trades"] else
             f"No live paper trade yet since <b>{state['bot_start'][:16]} UTC</b>. ")
 
+    # ---- timer and key health, read from the last check time
+    age_m = max(0, int((time.time() - state["updated_ts"]) // 60))
+    if age_m < 8:
+        tmr_cls, tmr_txt = "up", "LIVE"
+    elif age_m < 20:
+        tmr_cls, tmr_txt = "warn", "SLOW"
+    else:
+        tmr_cls, tmr_txt = "dn", "STOPPED"
+    age_txt = "just now" if age_m < 1 else f"{age_m}m ago"
+    try:
+        key_days = (date.fromisoformat(KEY_EXPIRES) - date.today()).days
+    except ValueError:
+        key_days = 0
+    if key_days > 21:
+        key_word, key_cls, key_txt = "KEY RENEWAL IN", "up", f"{key_days} days"
+    elif key_days > 0:
+        key_word, key_cls, key_txt = "RENEW KEY IN", "warn", f"{key_days} days"
+    else:
+        key_word, key_cls, key_txt = "NEW KEY NEEDED", "dn", "now"
+
     op = state.get("open_trade")
     if op:
         side_cls = "up" if op["side"] == "buy" else "dn"
@@ -465,6 +503,21 @@ def build_page(state: dict) -> str:
 <section class="stats">{tiles_html}</section>
 
 {op_card}
+
+<section class="card" style="animation-delay:100ms">
+  <div class="chead"><span>SYSTEM</span><span class="mut">TIMER &amp; KEY</span></div>
+  <div class="tape">
+    <div><div class="k">TIMER</div>
+      <div class="v {tmr_cls}" id="tmr" data-ts="{state['updated_ts']}">
+        <i class="dot2"></i>{tmr_txt}</div></div>
+    <div><div class="k">LAST CHECK</div><div class="v" id="tmrage">{age_txt}</div></div>
+    <div><div class="k">NEXT CHECK</div><div class="v mut">5 min</div></div>
+    <div><div class="k">{key_word}</div><div class="v {key_cls}">{key_txt}</div></div>
+  </div>
+  <div class="mut" style="font-size:11px;margin-top:9px;line-height:1.6">
+    Timer turns amber after 8 minutes and red after 20 minutes with no check.
+    Key date is set by hand in run_once.py.</div>
+</section>
 
 <section class="card" style="animation-delay:120ms">
   <div class="chead"><span>EQUITY CURVE</span><span class="mut">LAST 60 DAYS</span></div>
