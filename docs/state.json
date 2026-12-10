@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-10 09:31 UTC",
+ "updated": "2026-12-10 10:51 UTC",
  "bot_start": "2026-12-10 09:31:32",
  "ticker": "^DJI",
  "market_open": false,
@@ -12,6 +12,18 @@
  "ret": 0.3898,
  "wins": 0.5106,
  "avg_r": 0.553,
+ "win_trades": 24,
+ "pf": 2.07,
+ "best_streak": 7,
+ "worst_streak": 5,
+ "week_trades": 6,
+ "week_net": -2077.19,
+ "open_trade": null,
+ "zones": {
+  "supply": 50764.8,
+  "demand": 50716.8
+ },
+ "updated_ts": 1796899893,
  "dd": -0.0815,
  "total_trades": 47,
  "full_wins": 6,

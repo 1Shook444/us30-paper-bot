@@ -2,47 +2,295 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="refresh" content="60">
-<title>US30 paper bot</title>
-<style>
-:root{color-scheme:dark}
+<meta name="color-scheme" content="dark">
+<title>US30 // paper bot</title><style>
 *{box-sizing:border-box}
-body{background:#0e1117;color:#e6edf3;margin:0;padding:20px;
-font:15px/1.55 -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif}
-.wrap{max-width:760px;margin:0 auto}
-h1{font-size:20px;margin:0 0 4px}
-.sub{color:#8b949e;font-size:13px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:18px 0}
-.card{background:#161b22;border:1px solid #21262d;border-radius:10px;padding:11px 13px}
-.k{color:#8b949e;font-size:11px;text-transform:uppercase;letter-spacing:.04em}
-.v{font-size:21px;font-weight:600;margin-top:3px}
-.g{color:#3fb950}.r{color:#f85149}.y{color:#d29922}
-.note{background:#161b22;border:1px solid #21262d;border-radius:10px;padding:11px 13px;
-font-size:13px;color:#c9d1d9;margin-bottom:16px}
-table{width:100%;border-collapse:collapse;font-size:13px}
-th,td{padding:7px 6px;text-align:left;border-bottom:1px solid #21262d;white-space:nowrap}
-th{color:#8b949e;font-weight:500;font-size:11px;text-transform:uppercase}
-.tag{padding:1px 7px;border-radius:99px;font-size:11px;border:1px solid #30363d}
-.buy{color:#3fb950;border-color:#238636}.sell{color:#f85149;border-color:#8b2c2c}
-.foot{color:#6e7681;font-size:12px;margin:20px 0 8px}
-</style></head><body><div class="wrap">
-<h1>US30 paper bot &middot; 8 EMA break + retest</h1>
-<div class="sub">Last bar 2026-12-09 15:50 New York &middot; market closed &middot; daily trend down (sell only)</div>
-<div class="note">No live paper trade yet since 2026-12-10 09:31 UTC. The trades below are the same engine on the last 60 days of real prices.</div>
-<div class="grid">
-<div class="card"><div class="k">Equity</div><div class="v">$138,984</div></div>
-<div class="card"><div class="k">Net</div><div class="v g">$+38,984 (+39.0%)</div></div>
-<div class="card"><div class="k">Win rate</div><div class="v">51%</div></div>
-<div class="card"><div class="k">Avg R</div><div class="v">0.55R</div></div>
-<div class="card"><div class="k">Max DD</div><div class="v y">-8.2%</div></div>
-<div class="card"><div class="k">Trades</div><div class="v">47</div></div>
-<div class="card"><div class="k">Price</div><div class="v">50,735.0</div></div>
-<div class="card"><div class="k">8 EMA</div><div class="v">50,498.4</div></div>
+html,body{margin:0}
+body{background:#04060c;color:#dbe7f3;min-height:100vh;overflow-x:hidden;
+font:15px/1.55 ui-sans-serif,-apple-system,"Segoe UI",Roboto,sans-serif}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+background-image:linear-gradient(rgba(0,255,198,.05) 1px,transparent 1px),
+linear-gradient(90deg,rgba(0,255,198,.05) 1px,transparent 1px);
+background-size:46px 46px;-webkit-mask-image:radial-gradient(circle at 50% 0%,#000 0%,transparent 72%);
+mask-image:radial-gradient(circle at 50% 0%,#000 0%,transparent 72%)}
+.glow{position:fixed;border-radius:50%;filter:blur(90px);z-index:0;pointer-events:none}
+.g1{width:540px;height:540px;top:-280px;left:-140px;background:rgba(0,255,198,.16)}
+.g2{width:470px;height:470px;top:-210px;right:-150px;background:rgba(255,46,136,.13)}
+.sky{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.sky i{position:absolute;inset:-60%;opacity:.75;
+background-image:radial-gradient(1.5px 1.5px at 24px 30px,#cffcff 50%,transparent 51%),
+radial-gradient(1.1px 1.1px at 132px 88px,#ffffff 50%,transparent 51%),
+radial-gradient(1.7px 1.7px at 208px 164px,#a5ebff 50%,transparent 51%),
+radial-gradient(1.1px 1.1px at 76px 210px,#c6f5ff 50%,transparent 51%),
+radial-gradient(1.3px 1.3px at 280px 52px,#ffffff 50%,transparent 51%),
+radial-gradient(1px 1px at 160px 236px,#9fe8ff 50%,transparent 51%);
+background-size:260px 240px,180px 200px,320px 280px,220px 260px,300px 220px,200px 300px;
+animation:drift 120s linear infinite}
+.sky i.b{opacity:.5;transform:scale(1.7);animation:drift 210s linear infinite reverse}
+.sky i.c{opacity:.9;
+background-image:radial-gradient(2.4px 2.4px at 40px 60px,#ffffff 45%,transparent 52%),
+radial-gradient(2px 2px at 300px 130px,#c9fbff 45%,transparent 52%),
+radial-gradient(2.2px 2.2px at 150px 300px,#e8feff 45%,transparent 52%);
+background-size:420px 360px,380px 420px,500px 460px;
+animation:drift 180s linear infinite,twinkle 5.5s ease-in-out infinite alternate}
+.uap{position:absolute;top:2%;left:-16%;width:38px;height:14px;border-radius:50%;opacity:0;
+background:linear-gradient(180deg,#e8feff,#57d8ff 55%,#1a6ea8);
+box-shadow:0 0 18px rgba(90,225,255,.85),0 0 60px rgba(90,225,255,.3);
+animation:swoop 165s linear infinite,blink 1.6s ease-in-out infinite alternate}
+.uap:before{content:"";position:absolute;left:50%;top:-7px;width:16px;height:11px;
+transform:translateX(-50%);border-radius:50% 50% 44% 44%;
+background:radial-gradient(circle at 50% 28%,#f2ffff,#84e9ff 58%,#2596c9)}
+.uap:after{content:"";position:absolute;left:50%;top:70%;width:100px;height:64px;
+transform:translateX(-50%);pointer-events:none;
+background:radial-gradient(ellipse at 50% 0%,rgba(130,240,255,.18),transparent 72%)}
+.meteor{position:absolute;width:140px;height:2px;border-radius:2px;opacity:0;
+background:linear-gradient(90deg,transparent,rgba(150,240,255,.25) 55%,#e8ffff);
+animation:shoot 17s linear infinite}
+.meteor:after{content:"";position:absolute;right:-2px;top:-1.5px;width:5px;height:5px;
+border-radius:50%;background:#f4ffff;box-shadow:0 0 10px 3px rgba(150,240,255,.9)}
+.m1{top:15%;left:78%}
+.m2{top:43%;left:92%;animation-delay:9s;animation-duration:23s}
+.m3{top:7%;left:44%;animation-delay:4s;animation-duration:19s}
+.m4{top:64%;left:86%;animation-delay:14s;animation-duration:27s}
+.m5{top:29%;left:62%;animation-delay:21s;animation-duration:31s}
+.m6{top:80%;left:70%;animation-delay:2s;animation-duration:37s}
+.galaxy{position:absolute;left:-25%;top:16%;width:150%;height:220px;transform:rotate(-18deg);
+filter:blur(42px);pointer-events:none;opacity:.65;
+background:linear-gradient(180deg,transparent,rgba(120,170,255,.07) 32%,
+rgba(196,155,255,.12) 50%,rgba(120,170,255,.07) 68%,transparent)}
+.neb{position:absolute;border-radius:50%;filter:blur(110px);pointer-events:none}
+.n1{width:620px;height:420px;top:-140px;left:-180px;background:rgba(60,40,150,.26)}
+.n2{width:520px;height:380px;top:4%;right:-170px;background:rgba(0,115,165,.2)}
+.n3{width:720px;height:460px;bottom:-240px;left:18%;background:rgba(145,40,155,.16)}
+.planet{position:absolute;top:-72px;right:-104px;width:236px;height:236px;border-radius:50%;
+opacity:.82;pointer-events:none;animation:float 30s ease-in-out infinite alternate;
+background:radial-gradient(circle at 30% 26%,#a5edff,#3c95cc 38%,#175a84 62%,#0a2c44 82%,#04141f 94%);
+box-shadow:inset -30px -24px 70px rgba(0,0,0,.85),inset 12px 10px 34px rgba(160,240,255,.16),
+0 0 90px rgba(80,195,255,.2)}
+.planet:before,.planet:after{content:"";position:absolute;left:50%;top:50%;
+width:380px;height:96px;transform:translate(-50%,-50%) rotate(-17deg);border-radius:50%
+}
+.planet:before{z-index:-1;border:4px solid rgba(175,235,255,.5);
+box-shadow:0 0 20px rgba(120,210,255,.35),inset 0 0 18px rgba(120,210,255,.22)}
+.planet:after{border:4px solid rgba(190,240,255,.62);clip-path:inset(50% 0 0 0);
+filter:drop-shadow(0 0 10px rgba(120,210,255,.5))}
+.wrap{position:relative;z-index:1;max-width:900px;margin:0 auto;padding:18px 16px 46px}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;
+flex-wrap:wrap;margin-bottom:16px}
+.brand{font:600 14px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.18em;
+text-transform:uppercase;display:flex;align-items:center;gap:9px}
+.logo{color:#00ffc6;text-shadow:0 0 14px #00ffc6}
+.brand em{font-style:normal;color:#5b7391}
+.pills{display:flex;gap:8px;flex-wrap:wrap;max-width:100%;justify-content:flex-end}
+.pill{font:600 10.5px/1 ui-monospace,monospace;letter-spacing:.14em;padding:8px 11px;
+white-space:nowrap;
+border-radius:999px;border:1px solid rgba(0,255,198,.28);color:#9ffbe6;
+background:rgba(0,255,198,.06);display:inline-flex;align-items:center;gap:7px}
+.pill.off{border-color:rgba(255,190,80,.32);color:#ffd08a;background:rgba(255,190,80,.08)}
+.dotlive{width:7px;height:7px;border-radius:50%;background:currentColor;
+box-shadow:0 0 10px currentColor;animation:pulse 1.8s infinite}
+.hero{background:linear-gradient(180deg,rgba(12,20,32,.97),rgba(6,10,18,.9));
+border:1px solid rgba(0,255,198,.16);border-radius:18px;padding:20px;
+position:relative;overflow:hidden;animation:rise .6s ease both;
+box-shadow:0 0 0 1px rgba(0,255,198,.04),0 24px 60px -34px rgba(0,255,198,.55)}
+.hero:after{content:"";position:absolute;inset:0;pointer-events:none;
+background:radial-gradient(600px 170px at 12% 0%,rgba(0,255,198,.14),transparent 70%)}
+.hero>*{position:relative;z-index:1}
+.sweep{position:absolute;z-index:0;left:72%;top:38%;width:460px;height:460px;margin:-230px 0 0 -230px;
+border-radius:50%;pointer-events:none;opacity:.38;filter:blur(16px);
+background:conic-gradient(from 0deg,rgba(0,255,198,.20),rgba(0,255,198,0) 26%,transparent 100%);
+-webkit-mask-image:radial-gradient(circle,#000 10%,rgba(0,0,0,.5) 55%,transparent 72%);
+mask-image:radial-gradient(circle,#000 10%,rgba(0,0,0,.5) 55%,transparent 72%);
+animation:sweep 12s linear infinite}
+@keyframes sweep{to{transform:rotate(360deg)}}
+.k{font:600 10px/1 ui-monospace,monospace;letter-spacing:.2em;color:#6d84a2}
+.big{font:700 46px/1.05 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:-.02em;
+margin:11px 0 13px;background:linear-gradient(92deg,#eafffb,#00ffc6 55%,#22d3ee);
+-webkit-background-clip:text;background-clip:text;color:transparent;
+filter:drop-shadow(0 0 18px rgba(0,255,198,.35))}
+.rowchips{display:flex;gap:8px;flex-wrap:wrap;position:relative;z-index:1}
+.chip{font:600 12px/1 ui-monospace,monospace;padding:8px 10px;border-radius:9px;
+border:1px solid rgba(120,160,200,.18);color:#93a7bf;background:rgba(120,160,200,.05)}
+.chip.up{color:#00ff9d;border-color:rgba(0,255,157,.32);background:rgba(0,255,157,.07);
+box-shadow:0 0 20px -7px #00ff9d}
+.chip.dn{color:#ff6b85;border-color:rgba(255,107,133,.32);background:rgba(255,107,133,.07);
+box-shadow:0 0 20px -7px #ff6b85}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(124px,1fr));gap:10px;margin:12px 0}
+.tile{background:rgba(10,16,26,.78);border:1px solid rgba(90,140,190,.15);border-radius:13px;
+padding:12px;position:relative;overflow:hidden;animation:rise .6s ease both;
+transition:transform .35s cubic-bezier(.2,.8,.2,1),border-color .3s,box-shadow .3s}
+.tile:hover{transform:translateY(-3px);border-color:rgba(0,255,198,.42);
+box-shadow:0 16px 34px -20px rgba(0,255,198,.95)}
+.tile:after{content:"";position:absolute;left:12px;right:12px;bottom:0;height:1px;opacity:.55;
+background:linear-gradient(90deg,transparent,rgba(0,255,198,.75),transparent)}
+.tile .v{font:700 19px/1.2 ui-monospace,monospace;margin-top:6px}
+.card{background:rgba(9,14,23,.86);border:1px solid rgba(90,140,190,.14);border-radius:16px;
+padding:14px 15px;margin-bottom:12px;animation:rise .6s ease both}
+.chead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;
+font:600 10.5px/1 ui-monospace,monospace;letter-spacing:.2em;color:#8fa6c2}
+.mut{color:#5d7391;letter-spacing:.08em}
+.tape{display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:12px}
+.tape .v{font:700 21px/1.2 ui-monospace,monospace;margin-top:5px}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -4px}
+table{width:100%;border-collapse:collapse;font:13px/1.4 ui-monospace,monospace;min-width:580px}
+th{font:600 9.5px/1 ui-monospace,monospace;letter-spacing:.16em;color:#61789a;text-align:left;
+padding:8px 9px;border-bottom:1px solid rgba(90,140,190,.16)}
+td{padding:9px;border-bottom:1px solid rgba(90,140,190,.08);white-space:nowrap}
+tbody tr{animation:rise .5s ease both}
+tbody tr:hover td{background:rgba(0,255,198,.05)}
+.side{font:700 10px/1 ui-monospace,monospace;letter-spacing:.12em;padding:5px 8px;border-radius:6px}
+.side.buy{color:#00ff9d;background:rgba(0,255,157,.1);border:1px solid rgba(0,255,157,.35);
+box-shadow:0 0 14px -5px #00ff9d}
+.side.sell{color:#ff6b85;background:rgba(255,107,133,.1);border:1px solid rgba(255,107,133,.35);
+box-shadow:0 0 14px -5px #ff6b85}
+.up{color:#00ff9d}.dn{color:#ff6b85}
+.bars{display:inline-flex;gap:3px;vertical-align:middle}
+.bar{width:9px;height:4px;border-radius:2px;background:rgba(120,160,200,.25)}
+.bar.on{background:#00ffc6;box-shadow:0 0 8px #00ffc6}
+.stale{margin-bottom:12px;padding:11px 13px;border-radius:12px;
+font:600 11.5px/1.5 ui-monospace,monospace;letter-spacing:.05em;color:#ffd08a;
+border:1px solid rgba(255,190,80,.42);background:rgba(255,190,80,.1);
+box-shadow:0 0 24px -10px #ffbe50;animation:pulse 2.4s infinite}
+.stale[hidden]{display:none}
+.filters{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.filters button{font:600 10px/1 ui-monospace,monospace;letter-spacing:.14em;color:#7c92ab;
+background:rgba(120,160,200,.06);border:1px solid rgba(120,160,200,.18);
+padding:7px 10px;border-radius:7px;cursor:pointer;transition:all .25s}
+.filters button.on{color:#031a14;background:#00ffc6;border-color:#00ffc6;
+box-shadow:0 0 18px -6px #00ffc6}
+.flat{color:#8fa6c2;font:600 12px/1.7 ui-monospace,monospace;letter-spacing:.03em}
+.pend{color:#7f93ab}
+.eq{filter:drop-shadow(0 0 6px rgba(0,255,198,.7))}
+.eqline{stroke-dasharray:3000;stroke-dashoffset:3000;
+animation:draw 2.4s cubic-bezier(.2,.7,.2,1) .15s forwards}
+footer{margin-top:8px;color:#5d7391;font-size:12px;line-height:1.75}
+footer b{color:#9ffbe6;font-weight:600}
+.footrow{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 6px}
+.footrow span{font:600 10.5px/1 ui-monospace,monospace;letter-spacing:.1em;color:#9ffbe6;
+border:1px solid rgba(0,255,198,.22);background:rgba(0,255,198,.05);padding:6px 9px;border-radius:7px}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.72)}}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes drift{from{background-position:0 0,0 0,0 0,0 0}
+to{background-position:-260px 240px,180px -200px,-320px -280px,220px 260px}}
+@keyframes swoop{0%{transform:translate(-10vw,0);opacity:0}
+44%{transform:translate(-10vw,0);opacity:0}
+47%{opacity:1}
+52%{transform:translate(38vw,-14px) rotate(2deg)}
+58%{transform:translate(76vw,6px) rotate(-1deg)}
+63%{transform:translate(128vw,-8px) rotate(2deg);opacity:1}
+66%{transform:translate(150vw,0);opacity:0}
+100%{transform:translate(150vw,0);opacity:0}}
+@keyframes twinkle{from{opacity:.45}to{opacity:1}}
+@keyframes blink{from{box-shadow:0 0 14px rgba(90,225,255,.7),0 0 50px rgba(90,225,255,.25)}
+to{box-shadow:0 0 26px rgba(140,245,255,1),0 0 90px rgba(90,225,255,.5)}}
+@keyframes shoot{0%{opacity:0;transform:translate(0,0) rotate(18deg)}
+2%{opacity:.95}8%{opacity:.85}
+14%{opacity:0;transform:translate(-300px,118px) rotate(18deg)}100%{opacity:0}}
+@keyframes float{from{transform:translateY(-10px)}to{transform:translateY(12px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (max-width:520px){.big{font-size:36px}.hero{padding:16px}
+.planet{width:170px;height:170px;top:-56px;right:-84px;opacity:.7}
+.planet:before,.planet:after{width:272px;height:68px;border-width:3px}}
+@media (max-width:640px){table{min-width:0;font-size:12px}th,td{padding:7px 6px}
+th:nth-child(2),td:nth-child(2),th:nth-child(8),td:nth-child(8){display:none}}
+</style></head>
+<body>
+<div class="glow g1"></div><div class="glow g2"></div>
+<div class="sky" aria-hidden="true"><i></i><i class="b"></i><i class="c"></i>
+<span class="galaxy"></span><span class="neb n1"></span><span class="neb n2"></span><span class="neb n3"></span>
+<span class="planet"></span>
+<span class="uap"></span><span class="meteor m1"></span><span class="meteor m2"></span>
+<span class="meteor m3"></span><span class="meteor m4"></span><span class="meteor m5"></span>
+<span class="meteor m6"></span></div>
+<div class="wrap">
+<div id="stale" class="stale" data-ts="1796899893" hidden></div>
+<header>
+  <div class="brand"><span class="logo">&#9672;</span>US30 <em>// PAPER BOT</em></div>
+  <div class="pills"><span class="pill off"><i class="dotlive"></i>MARKET CLOSED</span>
+    <span class="pill">TREND DOWN</span></div>
+</header>
+
+<section class="hero">
+  <span class="sweep"></span>
+  <div class="k">ACCOUNT EQUITY</div>
+  <div class="big" data-count="138984.08">$138,984</div>
+  <div class="rowchips">
+    <span class="chip up">$+38,984 (+39.0%)</span>
+    <span class="chip">since 15 Oct</span>
+    <span class="chip dn">7D $-2,077 &middot; 6 trades</span>
+    <span class="chip">47 trades &middot; 1.5% risk</span>
+  </div>
+</section>
+
+<section class="stats"><div class="tile" style="animation-delay:0ms"><div class="k">WIN RATE</div><div class="v ">51%</div></div><div class="tile" style="animation-delay:60ms"><div class="k">WINS</div><div class="v up">24</div></div><div class="tile" style="animation-delay:120ms"><div class="k">AVG R</div><div class="v ">0.55R</div></div><div class="tile" style="animation-delay:180ms"><div class="k">PROFIT FACTOR</div><div class="v up">2.07</div></div><div class="tile" style="animation-delay:240ms"><div class="k">FULL WINS</div><div class="v up">6</div></div><div class="tile" style="animation-delay:300ms"><div class="k">FULL STOPS</div><div class="v dn">23</div></div><div class="tile" style="animation-delay:360ms"><div class="k">BEST STREAK</div><div class="v up">7</div></div><div class="tile" style="animation-delay:420ms"><div class="k">WORST STREAK</div><div class="v dn">5</div></div><div class="tile" style="animation-delay:480ms"><div class="k">MAX DD</div><div class="v dn">-8.2%</div></div></section>
+
+<section class="card" style="animation-delay:90ms"><div class="chead"><span>OPEN TRADE</span><span class="mut">FLAT</span></div><div class="flat">No active trade(s)</div></section>
+
+<section class="card" style="animation-delay:120ms">
+  <div class="chead"><span>EQUITY CURVE</span><span class="mut">LAST 60 DAYS</span></div>
+  <svg viewBox="0 0 720 190" style="width:100%;height:auto;display:block" role="img" aria-label="equity curve"><defs><linearGradient id="ar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#00ffc6" stop-opacity=".34"/><stop offset="1" stop-color="#00ffc6" stop-opacity="0"/></linearGradient></defs><line x1="8" y1="163.7" x2="712" y2="163.7" stroke="rgba(120,160,200,.28)" stroke-dasharray="4 5"/><text x="712" y="157.7" text-anchor="end" fill="#5d7391" font-family="ui-monospace,monospace" font-size="10">START $100,000</text><path d="M8.0,172 L8.0,153.5 L23.3,144.8 L38.6,149.5 L53.9,154.0 L69.2,158.5 L84.5,163.0 L99.8,149.8 L115.1,154.4 L130.4,158.9 L145.7,163.3 L161.0,167.7 L176.3,172.0 L191.7,164.9 L207.0,169.2 L222.3,157.9 L237.6,162.4 L252.9,166.8 L268.2,163.9 L283.5,161.0 L298.8,150.4 L314.1,139.8 L329.4,125.7 L344.7,130.6 L360.0,135.4 L375.3,140.1 L390.6,137.0 L405.9,141.7 L421.2,127.7 L436.5,116.4 L451.8,101.3 L467.1,97.8 L482.4,94.3 L497.7,78.3 L513.0,65.4 L528.3,71.1 L543.7,76.7 L559.0,63.7 L574.3,69.5 L589.6,52.5 L604.9,48.5 L620.2,34.6 L635.5,20.2 L650.8,16.0 L666.1,22.4 L681.4,28.7 L696.7,35.0 L712.0,41.1 L712.0,172 Z" fill="url(#ar)"/><polyline class="eq eqline" points="8.0,153.5 23.3,144.8 38.6,149.5 53.9,154.0 69.2,158.5 84.5,163.0 99.8,149.8 115.1,154.4 130.4,158.9 145.7,163.3 161.0,167.7 176.3,172.0 191.7,164.9 207.0,169.2 222.3,157.9 237.6,162.4 252.9,166.8 268.2,163.9 283.5,161.0 298.8,150.4 314.1,139.8 329.4,125.7 344.7,130.6 360.0,135.4 375.3,140.1 390.6,137.0 405.9,141.7 421.2,127.7 436.5,116.4 451.8,101.3 467.1,97.8 482.4,94.3 497.7,78.3 513.0,65.4 528.3,71.1 543.7,76.7 559.0,63.7 574.3,69.5 589.6,52.5 604.9,48.5 620.2,34.6 635.5,20.2 650.8,16.0 666.1,22.4 681.4,28.7 696.7,35.0 712.0,41.1" fill="none" stroke="#00ffc6" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="712.0" cy="41.1" r="3.6" fill="#00ffc6"/></svg>
+</section>
+
+<section class="card" style="animation-delay:180ms">
+  <div class="chead"><span>LIVE TAPE</span><span class="mut">2026-12-09 15:50 NY</span></div>
+  <div class="tape">
+    <div><div class="k">PRICE</div><div class="v">50,735.0</div></div>
+    <div><div class="k">8 EMA</div><div class="v">50,498.4</div></div>
+    <div><div class="k">GAP</div><div class="v up">+236.6</div></div>
+    <div><div class="k">DAILY TREND</div><div class="v dn">DOWN</div></div>
+    <div><div class="k">SUPPLY</div><div class="v dn">50,764.8</div></div>
+    <div><div class="k">DEMAND</div><div class="v up">50,716.8</div></div>
+  </div>
+</section>
+
+<section class="card" style="animation-delay:240ms">
+  <div class="chead"><span>TRADE LOG</span><span class="mut">no live trade yet &middot; NEWEST FIRST</span></div>
+  <div class="filters"><button data-f="all" class="on">ALL</button><button data-f="win">WINS</button><button data-f="loss">LOSSES</button></div>
+  <div class="tw"><table><thead><tr><th>SIDE</th><th>ZONE</th><th>ENTRY</th><th>PRICE</th>
+  <th>EXIT</th><th>P/L</th><th>TP</th><th>CLOSED BY</th></tr></thead>
+  <tbody><tr data-pnl="-1957.5" style="animation-delay:0ms"><td><span class="side sell">SELL</span></td><td class="mut">supply</td><td>09 Dec <span class="mut">10:40</span></td><td>50,784.9</td><td class="mut">10:50</td><td class="dn">-1,958</td><td><span class="bars"><i class="bar"></i><i class="bar"></i><i class="bar"></i></span></td><td class="mut">stop</td></tr><tr data-pnl="-1985.1" style="animation-delay:25ms"><td><span class="side sell">SELL</span></td><td class="mut">supply</td><td>08 Dec <span class="mut">12:30</span></td><td>50,486.6</td><td class="mut">12:40</td><td class="dn">-1,985</td><td><span class="bars"><i class="bar"></i><i class="bar"></i><i class="bar"></i></span></td><td class="mut">stop</td></tr><tr data-pnl="-2013.1" style="animation-delay:50ms"><td><span class="side buy">BUY</span></td><td class="mut">demand</td><td>04 Dec <span class="mut">14:15</span></td><td>50,898.1</td><td class="mut">14:25</td><td class="dn">-2,013</td><td><span class="bars"><i class="bar"></i><i class="bar"></i><i class="bar"></i></span></td><td class="mut">stop</td></tr><tr data-pnl="-2041.4" style="animation-delay:75ms"><td><span class="side buy">BUY</span></td><td class="mut">demand</td><td>03 Dec <span class="mut">13:10</span></td><td>51,114.8</td><td class="mut">13:15</td><td class="dn">-2,041</td><td><span class="bars"><i class="bar"></i><i class="bar"></i><i class="bar"></i></span></td><td class="mut">stop</td></tr><tr data-pnl="1348.5" style="animation-delay:100ms"><td><span class="side buy">BUY</span></td><td class="mut">demand</td><td>03 Dec <span class="mut">12:05</span></td><td>51,084.7</td><td class="mut">12:55</td><td class="up">+1,348</td><td><span class="bars"><i class="bar on"></i><i class="bar"></i><i class="bar"></i></span></td><td class="mut">stop</td></tr><tr data-pnl="4571.4" style="animation-delay:125ms"><td><span class="side buy">BUY</span></td><td class="mut">demand</td><td>03 Dec <span class="mut">11:15</span></td><td>51,019.5</td><td class="mut">11:30</td><td class="up">+4,571</td><td><span class="bars"><i class="bar on"></i><i class="bar on"></i><i class="bar"></i></span></td><td class="mut">stop</td></tr><tr data-pnl="4427.9" style="animation-delay:150ms"><td><span class="side sell">SELL</span></td><td class="mut">supply</td><td>30 Nov <span class="mut">11:25</span></td><td>50,878.6</td><td class="mut">11:35</td><td class="up">+4,428</td><td><span class="bars"><i class="bar on"></i><i class="bar on"></i><i class="bar"></i></span></td><td class="mut">stop</td></tr><tr data-pnl="1253.5" style="animation-delay:175ms"><td><span class="side sell">SELL</span></td><td class="mut">supply</td><td>20 Nov <span class="mut">13:05</span></td><td>48,759.1</td><td class="mut">13:15</td><td class="up">+1,254</td><td><span class="bars"><i class="bar on"></i><i class="bar"></i><i class="bar"></i></span></td><td class="mut">stop</td></tr><tr data-pnl="5415.2" style="animation-delay:200ms"><td><span class="side sell">SELL</span></td><td class="mut">supply</td><td>20 Nov <span class="mut">12:05</span></td><td>48,926.6</td><td class="mut">12:05</td><td class="up">+5,415</td><td><span class="bars"><i class="bar on"></i><i class="bar on"></i><i class="bar on"></i></span></td><td class="mut">all targets</td></tr><tr data-pnl="-1830.5" style="animation-delay:225ms"><td><span class="side sell">SELL</span></td><td class="mut">supply</td><td>18 Nov <span class="mut">15:30</span></td><td>50,203.8</td><td class="mut">15:45</td><td class="dn">-1,830</td><td><span class="bars"><i class="bar"></i><i class="bar"></i><i class="bar"></i></span></td><td class="mut">stop</td></tr><tr data-pnl="4137.1" style="animation-delay:250ms"><td><span class="side buy">BUY</span></td><td class="mut">demand</td><td>13 Nov <span class="mut">12:15</span></td><td>52,189.5</td><td class="mut">12:40</td><td class="up">+4,137</td><td><span class="bars"><i class="bar on"></i><i class="bar on"></i><i class="bar"></i></span></td><td class="mut">stop</td></tr><tr data-pnl="-1798.0" style="animation-delay:275ms"><td><span class="side buy">BUY</span></td><td class="mut">demand</td><td>13 Nov <span class="mut">11:30</span></td><td>52,206.1</td><td class="mut">11:35</td><td class="dn">-1,798</td><td><span class="bars"><i class="bar"></i><i class="bar"></i><i class="bar"></i></span></td><td class="mut">stop</td></tr><tr data-pnl="-1823.3" style="animation-delay:300ms"><td><span class="side buy">BUY</span></td><td class="mut">demand</td><td>11 Nov <span class="mut">15:05</span></td><td>52,475.6</td><td class="mut">15:50</td><td class="dn">-1,823</td><td><span class="bars"><i class="bar"></i><i class="bar"></i><i class="bar"></i></span></td><td class="mut">stop</td></tr><tr data-pnl="4120.9" style="animation-delay:325ms"><td><span class="side buy">BUY</span></td><td class="mut">demand</td><td>10 Nov <span class="mut">12:05</span></td><td>52,051.5</td><td class="mut">12:15</td><td class="up">+4,121</td><td><span class="bars"><i class="bar on"></i><i class="bar on"></i><i class="bar"></i></span></td><td class="mut">stop</td></tr><tr data-pnl="5086.3" style="animation-delay:350ms"><td><span class="side sell">SELL</span></td><td class="mut">supply</td><td>06 Nov <span class="mut">15:45</span></td><td>51,394.4</td><td class="mut">15:50</td><td class="up">+5,086</td><td><span class="bars"><i class="bar on"></i><i class="bar on"></i><i class="bar on"></i></span></td><td class="mut">all targets</td></tr><tr data-pnl="1119.9" style="animation-delay:375ms"><td><span class="side sell">SELL</span></td><td class="mut">supply</td><td>06 Nov <span class="mut">14:40</span></td><td>51,463.2</td><td class="mut">15:05</td><td class="up">+1,120</td><td><span class="bars"><i class="bar on"></i><i class="bar"></i><i class="bar"></i></span></td><td class="mut">stop</td></tr><tr data-pnl="1109.7" style="animation-delay:400ms"><td><span class="side sell">SELL</span></td><td class="mut">supply</td><td>06 Nov <span class="mut">12:10</span></td><td>51,558.1</td><td class="mut">12:25</td><td class="up">+1,110</td><td><span class="bars"><i class="bar on"></i><i class="bar"></i><i class="bar"></i></span></td><td class="mut">stop</td></tr><tr data-pnl="4793.7" style="animation-delay:400ms"><td><span class="side sell">SELL</span></td><td class="mut">supply</td><td>03 Nov <span class="mut">14:20</span></td><td>51,848.8</td><td class="mut">14:55</td><td class="up">+4,794</td><td><span class="bars"><i class="bar on"></i><i class="bar on"></i><i class="bar on"></i></span></td><td class="mut">all targets</td></tr><tr data-pnl="3611.4" style="animation-delay:400ms"><td><span class="side sell">SELL</span></td><td class="mut">supply</td><td>02 Nov <span class="mut">15:45</span></td><td>52,091.3</td><td class="mut">15:55</td><td class="up">+3,611</td><td><span class="bars"><i class="bar on"></i><i class="bar on"></i><i class="bar"></i></span></td><td class="mut">stop</td></tr><tr data-pnl="4457.5" style="animation-delay:400ms"><td><span class="side sell">SELL</span></td><td class="mut">supply</td><td>02 Nov <span class="mut">12:05</span></td><td>52,307.4</td><td class="mut">12:45</td><td class="up">+4,458</td><td><span class="bars"><i class="bar on"></i><i class="bar on"></i><i class="bar on"></i></span></td><td class="mut">all targets</td></tr><tr data-pnl="-1506.8" style="animation-delay:400ms"><td><span class="side buy">BUY</span></td><td class="mut">demand</td><td>30 Oct <span class="mut">15:15</span></td><td>51,656.5</td><td class="mut">15:15</td><td class="dn">-1,507</td><td><span class="bars"><i class="bar"></i><i class="bar"></i><i class="bar"></i></span></td><td class="mut">stop</td></tr><tr data-pnl="995.3" style="animation-delay:400ms"><td><span class="side buy">BUY</span></td><td class="mut">demand</td><td>28 Oct <span class="mut">11:30</span></td><td>52,492.6</td><td class="mut">12:20</td><td class="up">+995</td><td><span class="bars"><i class="bar on"></i><i class="bar"></i><i class="bar"></i></span></td><td class="mut">stop</td></tr><tr data-pnl="-1514.0" style="animation-delay:400ms"><td><span class="side buy">BUY</span></td><td class="mut">demand</td><td>27 Oct <span class="mut">13:40</span></td><td>52,379.5</td><td class="mut">14:00</td><td class="dn">-1,514</td><td><span class="bars"><i class="bar"></i><i class="bar"></i><i class="bar"></i></span></td><td class="mut">stop</td></tr><tr data-pnl="-1535.3" style="animation-delay:400ms"><td><span class="side buy">BUY</span></td><td class="mut">demand</td><td>27 Oct <span class="mut">10:10</span></td><td>52,310.5</td><td class="mut">10:15</td><td class="dn">-1,535</td><td><span class="bars"><i class="bar"></i><i class="bar"></i><i class="bar"></i></span></td><td class="mut">stop</td></tr><tr data-pnl="-1556.9" style="animation-delay:400ms"><td><span class="side buy">BUY</span></td><td class="mut">demand</td><td>26 Oct <span class="mut">14:35</span></td><td>52,355.5</td><td class="mut">14:50</td><td class="dn">-1,557</td><td><span class="bars"><i class="bar"></i><i class="bar"></i><i class="bar"></i></span></td><td class="mut">stop</td></tr><tr data-pnl="4483.9" style="animation-delay:400ms"><td><span class="side buy">BUY</span></td><td class="mut">demand</td><td>22 Oct <span class="mut">15:15</span></td><td>52,755.8</td><td class="mut">15:50</td><td class="up">+4,484</td><td><span class="bars"><i class="bar on"></i><i class="bar on"></i><i class="bar on"></i></span></td><td class="mut">all targets</td></tr><tr data-pnl="3378.0" style="animation-delay:400ms"><td><span class="side buy">BUY</span></td><td class="mut">demand</td><td>22 Oct <span class="mut">14:10</span></td><td>52,758.9</td><td class="mut">14:25</td><td class="up">+3,378</td><td><span class="bars"><i class="bar on"></i><i class="bar on"></i><i class="bar"></i></span></td><td class="mut">stop</td></tr><tr data-pnl="3373.3" style="animation-delay:400ms"><td><span class="side buy">BUY</span></td><td class="mut">demand</td><td>20 Oct <span class="mut">15:30</span></td><td>52,434.8</td><td class="mut">15:55</td><td class="up">+3,373</td><td><span class="bars"><i class="bar on"></i><i class="bar"></i><i class="bar"></i></span></td><td class="mut">session close</td></tr><tr data-pnl="925.3" style="animation-delay:400ms"><td><span class="side buy">BUY</span></td><td class="mut">demand</td><td>16 Oct <span class="mut">15:15</span></td><td>51,900.4</td><td class="mut">15:40</td><td class="up">+925</td><td><span class="bars"><i class="bar on"></i><i class="bar"></i><i class="bar"></i></span></td><td class="mut">stop</td></tr><tr data-pnl="916.9" style="animation-delay:400ms"><td><span class="side sell">SELL</span></td><td class="mut">supply</td><td>15 Oct <span class="mut">14:05</span></td><td>52,130.3</td><td class="mut">14:30</td><td class="up">+917</td><td><span class="bars"><i class="bar on"></i><i class="bar"></i><i class="bar"></i></span></td><td class="mut">stop</td></tr></tbody></table></div>
+</section>
+
+<footer>No live paper trade yet since <b>2026-12-10 09:31 UTC</b>. 
+<div class="footrow"><span>STOPS 25 PTS</span><span>TARGETS 50 / 75 / 100</span>
+<span>ACCOUNT $100,000</span><span>RISK 1.5%</span></div>
+
+Paper trading only &mdash; no real orders. Prices from Yahoo Finance, 1&ndash;2 minutes behind.
+Last check <b>2026-12-10 10:51 UTC</b>. Fresh check about every 5 minutes on trading days.</footer>
 </div>
-<svg viewBox="0 0 700 120" width="100%" height="120" style="margin:6px 0 14px" aria-label="equity curve"><polyline points="6.0,101.2 21.0,95.2 35.9,98.4 50.9,101.6 65.8,104.7 80.8,107.7 95.7,98.7 110.7,101.8 125.7,104.9 140.6,108.0 155.6,111.0 170.5,114.0 185.5,109.1 200.4,112.1 215.4,104.3 230.3,107.3 245.3,110.4 260.3,108.4 275.2,106.4 290.2,99.0 305.1,91.7 320.1,81.9 335.0,85.3 350.0,88.6 365.0,91.9 379.9,89.8 394.9,93.1 409.8,83.4 424.8,75.5 439.7,65.1 454.7,62.6 469.7,60.2 484.6,49.1 499.6,40.2 514.5,44.1 529.5,48.1 544.4,39.0 559.4,43.0 574.3,31.2 589.3,28.5 604.3,18.9 619.2,8.9 634.2,6.0 649.1,10.4 664.1,14.8 679.0,19.1 694.0,23.4" fill="none" stroke="#3fb950" stroke-width="2"/></svg>
-<table><thead><tr><th>Side</th><th>Zone</th><th>Entry</th><th>Exit</th><th>P/L</th><th>TP</th><th>Why closed</th></tr></thead>
-<tbody><tr><td><span class='tag sell'>SELL</span></td><td>supply</td><td>50784.9<br><span class='sub'>12-09 10:40</span></td><td>12-09 10:50</td><td class='r'>-1,958</td><td>0/3</td><td>stop</td></tr><tr><td><span class='tag sell'>SELL</span></td><td>supply</td><td>50486.6<br><span class='sub'>12-08 12:30</span></td><td>12-08 12:40</td><td class='r'>-1,985</td><td>0/3</td><td>stop</td></tr><tr><td><span class='tag buy'>BUY</span></td><td>demand</td><td>50898.1<br><span class='sub'>12-04 14:15</span></td><td>12-04 14:25</td><td class='r'>-2,013</td><td>0/3</td><td>stop</td></tr><tr><td><span class='tag buy'>BUY</span></td><td>demand</td><td>51114.8<br><span class='sub'>12-03 13:10</span></td><td>12-03 13:15</td><td class='r'>-2,041</td><td>0/3</td><td>stop</td></tr><tr><td><span class='tag buy'>BUY</span></td><td>demand</td><td>51084.7<br><span class='sub'>12-03 12:05</span></td><td>12-03 12:55</td><td class='g'>+1,348</td><td>1/3</td><td>stop</td></tr><tr><td><span class='tag buy'>BUY</span></td><td>demand</td><td>51019.5<br><span class='sub'>12-03 11:15</span></td><td>12-03 11:30</td><td class='g'>+4,571</td><td>2/3</td><td>stop</td></tr><tr><td><span class='tag sell'>SELL</span></td><td>supply</td><td>50878.6<br><span class='sub'>11-30 11:25</span></td><td>11-30 11:35</td><td class='g'>+4,428</td><td>2/3</td><td>stop</td></tr><tr><td><span class='tag sell'>SELL</span></td><td>supply</td><td>48759.1<br><span class='sub'>11-20 13:05</span></td><td>11-20 13:15</td><td class='g'>+1,254</td><td>1/3</td><td>stop</td></tr><tr><td><span class='tag sell'>SELL</span></td><td>supply</td><td>48926.6<br><span class='sub'>11-20 12:05</span></td><td>11-20 12:05</td><td class='g'>+5,415</td><td>3/3</td><td>all targets</td></tr><tr><td><span class='tag sell'>SELL</span></td><td>supply</td><td>50203.8<br><span class='sub'>11-18 15:30</span></td><td>11-18 15:45</td><td class='r'>-1,830</td><td>0/3</td><td>stop</td></tr><tr><td><span class='tag buy'>BUY</span></td><td>demand</td><td>52189.5<br><span class='sub'>11-13 12:15</span></td><td>11-13 12:40</td><td class='g'>+4,137</td><td>2/3</td><td>stop</td></tr><tr><td><span class='tag buy'>BUY</span></td><td>demand</td><td>52206.1<br><span class='sub'>11-13 11:30</span></td><td>11-13 11:35</td><td class='r'>-1,798</td><td>0/3</td><td>stop</td></tr><tr><td><span class='tag buy'>BUY</span></td><td>demand</td><td>52475.6<br><span class='sub'>11-11 15:05</span></td><td>11-11 15:50</td><td class='r'>-1,823</td><td>0/3</td><td>stop</td></tr><tr><td><span class='tag buy'>BUY</span></td><td>demand</td><td>52051.5<br><span class='sub'>11-10 12:05</span></td><td>11-10 12:15</td><td class='g'>+4,121</td><td>2/3</td><td>stop</td></tr><tr><td><span class='tag sell'>SELL</span></td><td>supply</td><td>51394.4<br><span class='sub'>11-06 15:45</span></td><td>11-06 15:50</td><td class='g'>+5,086</td><td>3/3</td><td>all targets</td></tr><tr><td><span class='tag sell'>SELL</span></td><td>supply</td><td>51463.2<br><span class='sub'>11-06 14:40</span></td><td>11-06 15:05</td><td class='g'>+1,120</td><td>1/3</td><td>stop</td></tr><tr><td><span class='tag sell'>SELL</span></td><td>supply</td><td>51558.1<br><span class='sub'>11-06 12:10</span></td><td>11-06 12:25</td><td class='g'>+1,110</td><td>1/3</td><td>stop</td></tr><tr><td><span class='tag sell'>SELL</span></td><td>supply</td><td>51848.8<br><span class='sub'>11-03 14:20</span></td><td>11-03 14:55</td><td class='g'>+4,794</td><td>3/3</td><td>all targets</td></tr><tr><td><span class='tag sell'>SELL</span></td><td>supply</td><td>52091.3<br><span class='sub'>11-02 15:45</span></td><td>11-02 15:55</td><td class='g'>+3,611</td><td>2/3</td><td>stop</td></tr><tr><td><span class='tag sell'>SELL</span></td><td>supply</td><td>52307.4<br><span class='sub'>11-02 12:05</span></td><td>11-02 12:45</td><td class='g'>+4,458</td><td>3/3</td><td>all targets</td></tr><tr><td><span class='tag buy'>BUY</span></td><td>demand</td><td>51656.5<br><span class='sub'>10-30 15:15</span></td><td>10-30 15:15</td><td class='r'>-1,507</td><td>0/3</td><td>stop</td></tr><tr><td><span class='tag buy'>BUY</span></td><td>demand</td><td>52492.6<br><span class='sub'>10-28 11:30</span></td><td>10-28 12:20</td><td class='g'>+995</td><td>1/3</td><td>stop</td></tr><tr><td><span class='tag buy'>BUY</span></td><td>demand</td><td>52379.5<br><span class='sub'>10-27 13:40</span></td><td>10-27 14:00</td><td class='r'>-1,514</td><td>0/3</td><td>stop</td></tr><tr><td><span class='tag buy'>BUY</span></td><td>demand</td><td>52310.5<br><span class='sub'>10-27 10:10</span></td><td>10-27 10:15</td><td class='r'>-1,535</td><td>0/3</td><td>stop</td></tr><tr><td><span class='tag buy'>BUY</span></td><td>demand</td><td>52355.5<br><span class='sub'>10-26 14:35</span></td><td>10-26 14:50</td><td class='r'>-1,557</td><td>0/3</td><td>stop</td></tr><tr><td><span class='tag buy'>BUY</span></td><td>demand</td><td>52755.8<br><span class='sub'>10-22 15:15</span></td><td>10-22 15:50</td><td class='g'>+4,484</td><td>3/3</td><td>all targets</td></tr><tr><td><span class='tag buy'>BUY</span></td><td>demand</td><td>52758.9<br><span class='sub'>10-22 14:10</span></td><td>10-22 14:25</td><td class='g'>+3,378</td><td>2/3</td><td>stop</td></tr><tr><td><span class='tag buy'>BUY</span></td><td>demand</td><td>52434.8<br><span class='sub'>10-20 15:30</span></td><td>10-20 15:55</td><td class='g'>+3,373</td><td>1/3</td><td>session close</td></tr><tr><td><span class='tag buy'>BUY</span></td><td>demand</td><td>51900.4<br><span class='sub'>10-16 15:15</span></td><td>10-16 15:40</td><td class='g'>+925</td><td>1/3</td><td>stop</td></tr><tr><td><span class='tag sell'>SELL</span></td><td>supply</td><td>52130.3<br><span class='sub'>10-15 14:05</span></td><td>10-15 14:30</td><td class='g'>+917</td><td>1/3</td><td>stop</td></tr></tbody></table>
-<div class="foot">Paper trading only. No real orders. Prices: Yahoo Finance,
-about 1 to 2 minutes behind. Account $100,000, risk 1.5% per trade.
-Stops 25 points, targets 50 / 75 / 100.<br>
-Last check: 2026-12-10 09:31 UTC. Checks run about every 5 minutes on trading days.</div>
-</div></body></html>
+<script>
+(function(){
+  var el=document.querySelector('[data-count]');
+  if(!el||!window.matchMedia) return;
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var to=parseFloat(el.dataset.count), t0=performance.now(), dur=1100;
+  var f=new Intl.NumberFormat('en-US',{maximumFractionDigits:0});
+  function step(n){
+    var p=Math.min(1,(n-t0)/dur), e=1-Math.pow(1-p,3);
+    el.textContent='$'+f.format(to*e);
+    if(p<1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+})();
+(function(){
+  var s=document.getElementById('stale');
+  if(s){var t=parseInt(s.dataset.ts,10);
+    if(t){var mins=Math.round((Date.now()/1000-t)/60);
+      if(mins>=20){s.hidden=false;
+        s.textContent='Last check '+mins+' minutes ago. The bot may be stopped. Open the Actions tab in GitHub to look.';}}}
+  var btns=document.querySelectorAll('.filters button');
+  var rows=document.querySelectorAll('tbody tr[data-pnl]');
+  for(var i=0;i<btns.length;i++){btns[i].addEventListener('click',function(){
+    for(var j=0;j<btns.length;j++){btns[j].classList.remove('on');}
+    this.classList.add('on');
+    var f=this.dataset.f;
+    for(var k=0;k<rows.length;k++){
+      var v=parseFloat(rows[k].dataset.pnl);
+      var show=(f==='all')||(f==='win'&&v>=0)||(f==='loss'&&v<0);
+      rows[k].style.display=show?'':'none';
+    }
+  });}
+})();
+</script>
+</body></html>
