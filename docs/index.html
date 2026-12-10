@@ -152,6 +152,9 @@ font:600 11.5px/1.5 ui-monospace,monospace;letter-spacing:.05em;color:#ffd08a;
 border:1px solid rgba(255,190,80,.42);background:rgba(255,190,80,.1);
 box-shadow:0 0 24px -10px #ffbe50;animation:pulse 2.4s infinite}
 .stale[hidden]{display:none}
+.warn{color:#ffbe50}
+.dot2{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;
+background:currentColor;box-shadow:0 0 10px currentColor;vertical-align:1px}
 .filters{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
 .filters button{font:600 10px/1 ui-monospace,monospace;letter-spacing:.14em;color:#7c92ab;
 background:rgba(120,160,200,.06);border:1px solid rgba(120,160,200,.18);
@@ -204,7 +207,7 @@ th:nth-child(2),td:nth-child(2),th:nth-child(8),td:nth-child(8){display:none}}
 <span class="meteor m3"></span><span class="meteor m4"></span><span class="meteor m5"></span>
 <span class="meteor m6"></span></div>
 <div class="wrap">
-<div id="stale" class="stale" data-ts="1796906423" hidden></div>
+<div id="stale" class="stale" data-ts="1796906577" hidden></div>
 <header>
   <div class="brand"><span class="logo">&#9672;</span>US30 <em>// PAPER BOT</em></div>
   <div class="pills"><span class="pill off"><i class="dotlive"></i>MARKET CLOSED</span>
@@ -226,6 +229,21 @@ th:nth-child(2),td:nth-child(2),th:nth-child(8),td:nth-child(8){display:none}}
 <section class="stats"><div class="tile" style="animation-delay:0ms"><div class="k">WIN RATE</div><div class="v ">51%</div></div><div class="tile" style="animation-delay:60ms"><div class="k">WINS</div><div class="v up">24</div></div><div class="tile" style="animation-delay:120ms"><div class="k">AVG R</div><div class="v ">0.55R</div></div><div class="tile" style="animation-delay:180ms"><div class="k">PROFIT FACTOR</div><div class="v up">2.07</div></div><div class="tile" style="animation-delay:240ms"><div class="k">FULL WINS</div><div class="v up">6</div></div><div class="tile" style="animation-delay:300ms"><div class="k">FULL STOPS</div><div class="v dn">23</div></div><div class="tile" style="animation-delay:360ms"><div class="k">BEST STREAK</div><div class="v up">7</div></div><div class="tile" style="animation-delay:420ms"><div class="k">WORST STREAK</div><div class="v dn">5</div></div><div class="tile" style="animation-delay:480ms"><div class="k">MAX DD</div><div class="v dn">-8.2%</div></div></section>
 
 <section class="card" style="animation-delay:90ms"><div class="chead"><span>OPEN TRADE</span><span class="mut">FLAT</span></div><div class="flat">No active trade(s)</div></section>
+
+<section class="card" style="animation-delay:100ms">
+  <div class="chead"><span>SYSTEM</span><span class="mut">TIMER &amp; KEY</span></div>
+  <div class="tape">
+    <div><div class="k">TIMER</div>
+      <div class="v up" id="tmr" data-ts="1796906577">
+        <i class="dot2"></i>LIVE</div></div>
+    <div><div class="k">LAST CHECK</div><div class="v" id="tmrage">just now</div></div>
+    <div><div class="k">NEXT CHECK</div><div class="v mut">5 min</div></div>
+    <div><div class="k">KEY RENEWAL IN</div><div class="v up">90 days</div></div>
+  </div>
+  <div class="mut" style="font-size:11px;margin-top:9px;line-height:1.6">
+    Timer turns amber after 8 minutes and red after 20 minutes with no check.
+    Key date is set by hand in run_once.py.</div>
+</section>
 
 <section class="card" style="animation-delay:120ms">
   <div class="chead"><span>EQUITY CURVE</span><span class="mut">LAST 60 DAYS</span></div>
@@ -257,7 +275,7 @@ th:nth-child(2),td:nth-child(2),th:nth-child(8),td:nth-child(8){display:none}}
 <span>ACCOUNT $100,000</span><span>RISK 1.5%</span></div>
 
 Paper trading only &mdash; no real orders. Prices from Yahoo Finance, 1&ndash;2 minutes behind.
-Last check <b>2026-12-10 12:40 UTC</b>. Fresh check about every 5 minutes on trading days.</footer>
+Last check <b>2026-12-10 12:42 UTC</b>. Fresh check about every 5 minutes on trading days.</footer>
 </div>
 <script>
 (function(){
@@ -291,6 +309,19 @@ Last check <b>2026-12-10 12:40 UTC</b>. Fresh check about every 5 minutes on tra
       rows[k].style.display=show?'':'none';
     }
   });}
+})();
+(function(){
+  var el=document.getElementById('tmr'), ag=document.getElementById('tmrage');
+  if(!el) return;
+  var ts=parseInt(el.dataset.ts,10); if(!ts) return;
+  function f(){
+    var m=Math.max(0,Math.floor((Date.now()/1000-ts)/60));
+    if(ag) ag.textContent=(m<1?'just now':m+'m ago');
+    var s=m<8?['LIVE','up']:(m<20?['SLOW','warn']:['STOPPED','dn']);
+    el.className='v '+s[1];
+    el.innerHTML='<i class="dot2"></i>'+s[0];
+  }
+  f(); setInterval(f,15000);
 })();
 </script>
 </body></html>
