@@ -2,11 +2,11 @@ name: US30 paper bot
 
 on:
   schedule:
-    - cron: "*/5 * * * *"
-  workflow_dispatch:
+    - cron: "*/5 * * * *"   # every 5 minutes (GitHub can delay by a few minutes)
+  workflow_dispatch:          # lets you start a run by hand
 
 permissions:
-  contents: write
+  contents: write             # needed to save the results back to the repo
 
 concurrency:
   group: paper-bot
@@ -18,14 +18,20 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
+
       - name: Install packages
         run: pip install -r requirements.txt
+
       - name: Run one check
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}   # phone alerts (optional)
         run: python run_once.py
+
       - name: Save results
         run: |
           git config user.name "us30-paper-bot"
