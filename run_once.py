@@ -754,7 +754,8 @@ def main() -> int:
     )
 
     # phone alerts: one message when a trade opens or closes
-    if not old.get("alert_ok") and notify(
+    state["alert_ok"] = bool(old.get("alert_ok"))   # keep the test "sent" flag
+    if not state["alert_ok"] and notify(
             "**PHONE ALERTS ARE ON**\nYou will get one message here when "
             "the bot opens or closes a paper trade."):
         state["alert_ok"] = True                 # show the test only once
