@@ -18,6 +18,7 @@ import json
 import os
 import sys
 import time
+import urllib.request
 from datetime import date, datetime, timezone
 
 import pandas as pd
@@ -29,6 +30,21 @@ from strategy import DEFAULTS, run, stats  # noqa: E402
 TICKER = "^DJI"
 # The day the timer key stops working. Set this by hand when you make a new key.
 KEY_EXPIRES = "2027-03-10"
+
+# Yahoo keeps only 60 days of 5-minute bars, so the oldest trades fall out of
+# the window as days pass. A closed trade must never change, so old trades are
+# kept in docs/trades.csv and the account carries on from their last value.
+# This one trade is older than the window now, so it is kept here.
+HISTORY_SEED = [
+    dict(side="sell", zone="supply",
+         signal_time="2026-09-16 12:10:00-04:00",
+         entry_time="2026-09-16 12:15:00-04:00",
+         exit_time="2026-09-16 13:10:00-04:00",
+         entry=52103.676200626454, pnl=3240.740740740741,
+         equity=103240.74074074074, reason="stop", tps_hit=2),
+]
+TRADE_COLS = ["side", "zone", "signal_time", "entry_time", "exit_time",
+              "entry", "pnl", "equity", "reason", "tps_hit"]
 HERE = os.path.dirname(os.path.abspath(__file__))
 DOCS = os.path.join(HERE, "docs")
 START_EQUITY = DEFAULTS["equity"]
@@ -60,6 +76,33 @@ def download(interval: str, period: str, attempts: int = 4) -> pd.DataFrame:
             last = exc
             time.sleep(5 * (i + 1))
     raise RuntimeError(f"download failed ({interval}): {last}")
+
+
+def keep_old_trades(window_start: pd.Timestamp) -> pd.DataFrame:
+    """Closed trades from earlier runs that are older than the 60-day window."""
+    rows = pd.DataFrame()
+    path = os.path.join(DOCS, "trades.csv")
+    if os.path.exists(path):
+        try:
+            rows = pd.read_csv(path)
+        except Exception:
+            rows = pd.DataFrame()
+    if len(rows):
+        t = pd.to_datetime(rows["entry_time"], utc=True, format="mixed")
+        rows = rows[t < window_start.tz_convert("UTC")].copy()
+        for col in ("signal_time", "entry_time", "exit_time"):
+            rows[col] = pd.to_datetime(rows[col], utc=True, format="mixed") \
+                .dt.tz_convert("America/New_York")
+    if HISTORY_SEED:
+        seed = pd.DataFrame(HISTORY_SEED)
+        for col in ("signal_time", "entry_time", "exit_time"):
+            seed[col] = pd.to_datetime(seed[col], utc=True, format="mixed") \
+                .dt.tz_convert("America/New_York")
+        rows = pd.concat([seed, rows], ignore_index=True) if len(rows) else seed
+    if not len(rows):
+        return pd.DataFrame()
+    return (rows.drop_duplicates(subset=["entry_time"])
+            .sort_values("entry_time").reset_index(drop=True))
 
 
 def market_open() -> bool:
@@ -556,6 +599,57 @@ Last check <b>{state['updated']}</b>. Fresh check about every 5 minutes on tradi
 
 
 # -------------------------------------------------------------------- main
+# ---------------------------------------------------------------- phone alert
+def notify(text: str) -> bool:
+    """Send one message to the phone. Returns True if it was accepted."""
+    url = os.environ.get("DISCORD_WEBHOOK", "").strip()
+    if not url:
+        print("alert skipped (no webhook set)")
+        return False
+    body = json.dumps({"content": text, "username": "US30 Paper Bot"}).encode()
+    req = urllib.request.Request(
+        url, data=body, headers={"Content-Type": "application/json",
+                                "User-Agent": "us30-paper-bot"})
+    try:
+        urllib.request.urlopen(req, timeout=15).read()
+        print("alert sent")
+        return True
+    except Exception as exc:                 # a failed alert must not stop the bot
+        print(f"alert failed: {exc}")
+        return False
+
+
+def tkey(t: dict) -> str:
+    return f"{t['side']}|{t['entry_time']}|{t['exit_time']}|{t['reason']}"
+
+
+def notify_alerts(old: dict, state: dict) -> None:
+    """Say something only when a trade opens or closes since the last run."""
+    if not old.get("bot_start"):             # first run: no history to compare
+        return
+    new = (state.get("trades") or [None])[0]
+    prev = (old.get("trades") or [None])[0]
+    if not new or (prev and tkey(new) == tkey(prev)):
+        return
+    side = new["side"].upper()
+    entry = float(new["entry"])
+    sgn = 1 if new["side"] == "buy" else -1
+    if new["reason"] == "still open":
+        sl = entry - sgn * DEFAULTS["sl_pts"]
+        t1, t2, t3 = (entry + sgn * t for t in DEFAULTS["tps"])
+        notify(f"**NEW PAPER TRADE**\nUS30 {side} at {entry:,.1f}"
+               f"\nStop {sl:,.1f} (25 points)"
+               f"\nTargets {t1:,.1f} / {t2:,.1f} / {t3:,.1f}"
+               f"\nPaper trade only. No real money.")
+        return
+    pnl = float(new["pnl"])
+    notify(f"**TRADE CLOSED — {'WIN' if pnl >= 0 else 'LOSS'}**"
+           f"\nUS30 {side} at {entry:,.1f}"
+           f"\nClosed by: {new['reason']}"
+           f"\nResult: {'+' if pnl >= 0 else '-'}${abs(pnl):,.0f}"
+           f"\nAccount now ${state['equity']:,.0f}.")
+
+
 def main() -> int:
     os.makedirs(DOCS, exist_ok=True)
     state_path = os.path.join(DOCS, "state.json")
@@ -580,10 +674,18 @@ def main() -> int:
         return 1
 
     closed = m5.iloc[:-1] if len(m5) > 1 else m5   # last bar may still form
-    trades = run(closed, daily)
+
+    # Keep the trades that are now too old to download, and size the new ones
+    # from the equity those old trades ended on. This stops the count and the
+    # totals from moving when the 60-day window slides forward.
+    archive = keep_old_trades(closed.index[0])
+    start_equity = float(archive["equity"].iloc[-1]) if len(archive) else START_EQUITY
+    trades = run(closed, daily, equity=start_equity)
     if trades.empty:
         print("ERROR engine returned no trades")
         return 1
+    if len(archive):
+        trades = pd.concat([archive, trades], ignore_index=True)[TRADE_COLS]
     st = stats(trades, START_EQUITY)
 
     bot_start = old.get("bot_start") or datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
@@ -650,6 +752,13 @@ def main() -> int:
                      pnl=round(r.pnl, 1), tps_hit=int(r.tps_hit), reason=r.reason)
                 for r in trades.tail(30).itertuples()][::-1],
     )
+
+    # phone alerts: one message when a trade opens or closes
+    if not old.get("alert_ok") and notify(
+            "**PHONE ALERTS ARE ON**\nYou will get one message here when "
+            "the bot opens or closes a paper trade."):
+        state["alert_ok"] = True                 # show the test only once
+    notify_alerts(old, state)
 
     with open(state_path, "w") as fh:
         json.dump(state, fh, indent=1)
