@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-21 18:00 UTC",
+ "updated": "2026-12-21 18:01 UTC",
  "bot_start": "2026-12-10 09:31:32",
  "ticker": "^DJI",
  "market_open": true,
@@ -23,7 +23,7 @@
   "supply": 49835.7,
   "demand": 49761.1
  },
- "updated_ts": 1797876056,
+ "updated_ts": 1797876108,
  "dd": -0.0686,
  "total_trades": 51,
  "full_wins": 7,
