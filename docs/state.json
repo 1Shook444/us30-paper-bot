@@ -1,11 +1,11 @@
 {
- "updated": "2026-12-22 17:15 UTC",
+ "updated": "2026-12-22 17:20 UTC",
  "bot_start": "2026-12-10 09:31:32",
  "ticker": "^DJI",
  "market_open": true,
- "bar_time": "2026-12-22 12:05",
- "price": 49629.4,
- "ema8": 49678.5,
+ "bar_time": "2026-12-22 12:10",
+ "price": 49598.3,
+ "ema8": 49667.6,
  "daily_trend": -1,
  "equity": 140111.62,
  "net": 40111.62,
@@ -21,9 +21,9 @@
  "open_trade": null,
  "zones": {
   "supply": 49630.0,
-  "demand": 49615.4
+  "demand": 49584.1
  },
- "updated_ts": 1797959727,
+ "updated_ts": 1797960031,
  "dd": -0.0686,
  "total_trades": 52,
  "full_wins": 7,
