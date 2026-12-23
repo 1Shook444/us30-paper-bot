@@ -1,34 +1,45 @@
 {
- "updated": "2026-12-23 20:20 UTC",
+ "updated": "2026-12-23 20:25 UTC",
  "bot_start": "2026-12-10 09:31:32",
  "ticker": "^DJI",
  "market_open": true,
- "bar_time": "2026-12-23 15:10",
- "price": 50025.1,
- "ema8": 50018.3,
+ "bar_time": "2026-12-23 15:15",
+ "price": 50023.7,
+ "ema8": 50019.8,
  "daily_trend": 1,
  "equity": 140111.62,
  "net": 40111.62,
  "ret": 0.4011,
- "wins": 0.5,
- "avg_r": 0.514,
- "win_trades": 26,
+ "wins": 0.4906,
+ "avg_r": 0.505,
+ "win_trades": 27,
  "pf": 1.9,
  "best_streak": 7,
  "worst_streak": 4,
- "week_trades": 5,
+ "week_trades": 6,
  "week_net": -6702.56,
- "open_trade": null,
+ "open_trade": {
+  "side": "buy",
+  "entry": 50020.3,
+  "stop": 49995.3,
+  "tps": [
+   50070.3,
+   50095.3,
+   50120.3
+  ],
+  "points": 3.3,
+  "tps_hit": 0
+ },
  "zones": {
   "supply": 50042.7,
   "demand": 50003.4
  },
- "updated_ts": 1798057230,
+ "updated_ts": 1798057536,
  "dd": -0.073,
- "total_trades": 52,
+ "total_trades": 53,
  "full_wins": 7,
- "full_loss": 26,
- "live_trades": 7,
+ "full_loss": 27,
+ "live_trades": 8,
  "live_net": -2815.09,
  "equity_series": [
   103240.74,
@@ -82,9 +93,21 @@
   142764.33,
   144086.22,
   142085.02,
+  140111.62,
   140111.62
  ],
  "trades": [
+  {
+   "side": "buy",
+   "zone": "demand",
+   "signal_time": "2026-12-23 15:10",
+   "entry_time": "2026-12-23 15:15",
+   "exit_time": "2026-12-23 15:15",
+   "entry": 50020.3,
+   "pnl": 0.0,
+   "tps_hit": 0,
+   "reason": "still open"
+  },
   {
    "side": "sell",
    "zone": "supply",
@@ -402,17 +425,6 @@
    "entry": 52492.6,
    "pnl": 1023.5,
    "tps_hit": 1,
-   "reason": "stop"
-  },
-  {
-   "side": "buy",
-   "zone": "demand",
-   "signal_time": "2026-10-27 13:10",
-   "entry_time": "2026-10-27 13:40",
-   "exit_time": "2026-10-27 14:00",
-   "entry": 52379.5,
-   "pnl": -1556.9,
-   "tps_hit": 0,
    "reason": "stop"
   }
  ],
