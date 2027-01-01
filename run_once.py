@@ -5,6 +5,7 @@ history, then writes:
     docs/state.json    machine-readable result
     docs/trades.csv    every trade
     docs/index.html    the dashboard page (self-contained, no outside files)
+    docs/bars/         saved 5-minute bars (one file per month)
 
 Because the engine replays the whole history each time, a run every 5 minutes
 gives the same trades as a program that never stops.
@@ -47,6 +48,7 @@ TRADE_COLS = ["side", "zone", "signal_time", "entry_time", "exit_time",
               "entry", "pnl", "equity", "reason", "tps_hit"]
 HERE = os.path.dirname(os.path.abspath(__file__))
 DOCS = os.path.join(HERE, "docs")
+BARS = os.path.join(DOCS, "bars")
 START_EQUITY = DEFAULTS["equity"]
 MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
           "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
@@ -103,6 +105,40 @@ def keep_old_trades(window_start: pd.Timestamp) -> pd.DataFrame:
         return pd.DataFrame()
     return (rows.drop_duplicates(subset=["entry_time"])
             .sort_values("entry_time").reset_index(drop=True))
+
+
+def save_bars(closed: pd.DataFrame) -> int:
+    """Save closed 5-minute bars to docs/bars/us30_5m_YYYY-MM.csv (one file per month)."""
+    if closed.empty:
+        return 0
+    os.makedirs(BARS, exist_ok=True)
+    cols = ["time", "open", "high", "low", "close", "volume"]
+    bars = closed[["open", "high", "low", "close", "volume"]].copy()
+    et = bars.index.tz_convert("America/New_York")
+    bars["time"] = et.strftime("%Y-%m-%d %H:%M:%S%z")
+    bars["month"] = et.strftime("%Y-%m")
+    added = 0
+    for month, chunk in bars.groupby("month", sort=True):
+        path = os.path.join(BARS, f"us30_5m_{month}.csv")
+        chunk = chunk[cols]
+        old = pd.DataFrame(columns=cols)
+        if os.path.exists(path):
+            try:
+                old = pd.read_csv(path).reindex(columns=cols)
+            except Exception:
+                old = pd.DataFrame(columns=cols)
+        have = set(old["time"].astype(str))
+        fresh = chunk[~chunk["time"].astype(str).isin(have)]
+        added += len(fresh)
+        if len(fresh) == 0 and os.path.exists(path):
+            continue
+        merged = pd.concat([old, fresh], ignore_index=True)
+        merged = merged.drop_duplicates(subset=["time"], keep="last")
+        merged = merged.sort_values("time").reset_index(drop=True)
+        text = merged.to_csv(index=False, float_format="%.4f", lineterminator="\n")
+        with open(path, "w") as fh:
+            fh.write(text)
+    return added
 
 
 def market_open() -> bool:
@@ -675,6 +711,14 @@ def main() -> int:
 
     closed = m5.iloc[:-1] if len(m5) > 1 else m5   # last bar may still form
 
+    # Save new closed 5-minute bars so research can use bars older than Yahoo's
+    # 60-day window. A save problem must never stop the trading check.
+    try:
+        saved_bars = save_bars(closed)
+    except Exception as exc:
+        saved_bars = 0
+        print(f"WARN could not save bars: {exc}")
+
     # Keep the trades that are now too old to download, and size the new ones
     # from the equity those old trades ended on. This stops the count and the
     # totals from moving when the 60-day window slides forward.
@@ -771,7 +815,7 @@ def main() -> int:
         exit_time=trades["exit_time"].astype(str),
     ).to_csv(os.path.join(DOCS, "trades.csv"), index=False)
 
-    print(f"bars {len(closed)}  last {state['bar_time']}  price {state['price']}")
+    print(f"bars {len(closed)}  last {state['bar_time']}  price {state['price']}  new saved {saved_bars}")
     print(f"trades {st['trades']}  net ${st['net']:,.0f} ({st['ret']:+.1%})  "
           f"win {st['win']:.1%}  avgR {st['avg_r']:.2f}  dd {st['dd']:.1%}")
     print(f"live since {bot_start}: {len(live)} trades, ${live['pnl'].sum():,.0f}")
