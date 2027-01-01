@@ -656,7 +656,11 @@ def notify(text: str) -> bool:
 
 
 def tkey(t: dict) -> str:
-    return f"{t['side']}|{t['entry_time']}|{t['exit_time']}|{t['reason']}"
+    # An open trade moves its exit_time to the newest bar on every run.
+    # Use only side and entry_time so it sends one message, not one per run.
+    if t["reason"] == "still open":
+        return f"open|{t['side']}|{t['entry_time']}"
+    return f"closed|{t['side']}|{t['entry_time']}|{t['exit_time']}|{t['reason']}"
 
 
 def notify_alerts(old: dict, state: dict) -> None:
